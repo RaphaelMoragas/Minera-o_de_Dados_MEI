@@ -75,6 +75,35 @@ The validation results below compare the best candidate in each family for every
 | Xiuzhou | ML | Random Forest Regression | 55.520 | 74.640 | 1.044 |
 | Xiuzhou | Statistical | ETS | 54.260 | 70.655 | 1.019 |
 
+### 4.1. Multi-Step Forecasting Evaluation Performance
+
+For each target, will be used the best model to evaluate the performance of multi-step forecasting. The evaluation will be based on the MAE, RMSE, and MASE metrics for each forecast horizon from 1 to 24 hours. The results will be presented in plots for each evaluation metric to visualize the performance of the best model across different forecast horizons. This will help to understand how the model's accuracy changes as the forecast horizon increases and identify any patterns or trends in the forecasting performance:
+
+- **Nanhu:**
+
+![Nanhu Multi-Step Forecasting Evaluation](./img/nanhu_ml_performance_forecast_horizons.png)
+
+- **Network:**
+
+![Network Multi-Step Forecasting Evaluation](./img/network_multistep_forecasting_evaluation.png)
+
+- **Tongxiang:**
+
+![Tongxiang Multi-Step Forecasting Evaluation](./img/tongxiang_multistep_forecasting_evaluation.png)
+
+- **Xiuzhou:**
+
+![Xiuzhou Multi-Step Forecasting Evaluation](./img/xiuzhou_multistep_forecasting_evaluation.png)
+
+Errors fluctuate across forecast horizons rather than increasing steadily from hour 1 to hour 24. Across the plots, lower MAE generally coincides with lower RMSE and MASE, so the main model rankings are reasonably consistent across metrics. Patterns differ by target:
+
+- **Nanhu:** Support Vector Regression has the lowest errors at most horizons and is comparatively stable. The decision tree is notably more variable and less accurate. This supports SVR as the leading ML model for Nanhu.
+- **Network:** Random Forest and Bagging are clearly the strongest ML models across the horizons, with nearly overlapping curves. Decision Tree performs better than most remaining candidates; linear and boosting models have much larger errors.
+- **Tongxiang:** Random Forest and Bagging have the lowest and most closely matched errors across nearly all horizons. Decision Tree is the next competitive option, while linear and boosting models are generally less accurate.
+- **Xiuzhou:** Random Forest and Bagging lead across the horizons, with Decision Tree generally behind them. SVR and KNN are intermediate, while linear and boosting models produce higher errors.
+
+Overall, the best ML choice is target-dependent: SVR for Nanhu and the tree ensembles for Network, Tongxiang, and Xiuzhou. These are validation curves, not final-test results, and their hourly-horizon evaluation does not by itself verify the specified once-daily 00:00 forecast protocol.
+
 ### 4.1 Overall comparison
 
 - **ETS** achieved the lowest MAE and RMSE for **Nanhu, Network, and Xiuzhou**.
@@ -121,6 +150,49 @@ The following rankings are based on **MAE**; RMSE and MASE generally lead to the
   - ETS (MAE 54.260) outperformed every ML candidate.
 
 **Summary:** ETS was the best overall model on three of four targets, while Random Forest was the strongest ML candidate and the only ML model to outperform ETS, specifically for Tongxiang. The best ML model improved on the best baseline for every target, but no ML model outperformed ETS for Nanhu, Network, or Xiuzhou. These are validation scores; final-test performance is not presented.
+
+### 4.4 Feature ablation study
+
+The validation results below compare the performance of the two best models for each target with three predictor sets:
+
+- **Calendar + Demand:** the core representation of known calendar effects and lagged demand.
+- **Calendar + Demand + Weather:** adds lagged weather variables to the core representation.
+- **Calendar + Demand + Weather + Operational:** adds lagged operational variables to the core representation.
+
+The results show the effect of adding weather and operational variables to the core representation. The MAE change is relative to the Calendar + Demand predictor set.
+
+| Target | Model | Predictor set | MAE | RMSE | MASE | MAE change vs. Calendar + Demand |
+|---|---|---|---:|---:|---:|---:|
+| Nanhu | Support Vector Regression | Calendar + Demand | 32.948 | 44.471 | 0.795 | — |
+| Nanhu | Support Vector Regression | Calendar + Demand + Weather | 32.925 | 44.252 | 0.794 | -0.023 (-0.07%) |
+| Nanhu | Support Vector Regression | Calendar + Demand + Weather + Operational | 32.925 | 44.141 | 0.794 | -0.023 (-0.07%) |
+| Nanhu | Ridge Regression | Calendar + Demand | 33.495 | 43.852 | 0.808 | — |
+| Nanhu | Ridge Regression | Calendar + Demand + Weather | 33.573 | 43.861 | 0.810 | +0.078 (+0.23%) |
+| Nanhu | Ridge Regression | Calendar + Demand + Weather + Operational | 33.620 | 43.811 | 0.811 | +0.125 (+0.37%) |
+| Network | Random Forest | Calendar + Demand | 103.811 | 136.477 | 1.024 | — |
+| Network | Random Forest | Calendar + Demand + Weather | 103.858 | 136.539 | 1.024 | +0.047 (+0.05%) |
+| Network | Random Forest | Calendar + Demand + Weather + Operational | 103.690 | 136.388 | 1.022 | -0.121 (-0.12%) |
+| Network | Gradient Boosting | Calendar + Demand | 140.160 | 176.185 | 1.381 | — |
+| Network | Gradient Boosting | Calendar + Demand + Weather | 140.162 | 176.189 | 1.381 | +0.002 (+0.00%) |
+| Network | Gradient Boosting | Calendar + Demand + Weather + Operational | 140.142 | 176.174 | 1.381 | -0.018 (-0.01%) |
+| Tongxiang | Random Forest | Calendar + Demand | 64.783 | 84.429 | 0.938 | — |
+| Tongxiang | Random Forest | Calendar + Demand + Weather | 64.780 | 84.404 | 0.938 | -0.003 (-0.00%) |
+| Tongxiang | Random Forest | Calendar + Demand + Weather + Operational | 64.771 | 84.385 | 0.938 | -0.012 (-0.02%) |
+| Tongxiang | Gradient Boosting | Calendar + Demand | 82.855 | 104.125 | 1.199 | — |
+| Tongxiang | Gradient Boosting | Calendar + Demand + Weather | 82.852 | 104.121 | 1.199 | -0.003 (-0.00%) |
+| Tongxiang | Gradient Boosting | Calendar + Demand + Weather + Operational | 82.847 | 104.115 | 1.199 | -0.008 (-0.01%) |
+| Xiuzhou | Random Forest | Calendar + Demand | 55.536 | 74.634 | 1.044 | — |
+| Xiuzhou | Random Forest | Calendar + Demand + Weather | 55.532 | 74.641 | 1.044 | -0.004 (-0.01%) |
+| Xiuzhou | Random Forest | Calendar + Demand + Weather + Operational | 55.520 | 74.640 | 1.044 | -0.016 (-0.03%) |
+| Xiuzhou | Gradient Boosting | Calendar + Demand | 67.891 | 90.236 | 1.275 | — |
+| Xiuzhou | Gradient Boosting | Calendar + Demand + Weather | 67.893 | 90.240 | 1.275 | +0.002 (+0.00%) |
+| Xiuzhou | Gradient Boosting | Calendar + Demand + Weather + Operational | 67.891 | 90.240 | 1.275 | 0.000 (0.00%) |
+
+**Analysis:** Differences between predictor sets are minimal.
+
+- For Nanhu, adding historical weather slightly improves the SVR's MAE; adding operational variables makes no further difference. Ridge Regression's MAE increases slightly as contextual variables are added.
+- For Network, Tongxiang, and Xiuzhou, Random Forest achieves its lowest MAE with the full predictor set, but the gains are under 0.12 kWh. Gradient Boosting is largely unaffected across these targets.
+- Overall, calendar and demand features are sufficient for most models. Historical weather and operational variables provide little consistent or practically meaningful predictive value.
 
 ## 5. Strengths, limitations, and operational suitability
 
