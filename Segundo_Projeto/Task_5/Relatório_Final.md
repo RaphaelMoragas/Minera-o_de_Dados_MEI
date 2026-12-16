@@ -663,6 +663,12 @@ The reported gaps are:
 - Network: small positive gaps;
 - Tongxiang: small gaps.
 
+![Optimised RNN post-overfitting analysis](./img/task4_rnn_overfitting.png)
+
+*Figure 6. Gap between validation and training loss for the optimised LSTM and GRU models. Positive values indicate that validation loss is higher than training loss; negative values indicate the opposite.*
+
+Nanhu is the only target with negative loss gaps: −0.0868 for LSTM and −0.0661 for GRU. These negative gaps do not indicate overfitting and may reflect an easier validation period or the effect of dropout during training. At the selected best validation epoch, Network has small positive gaps for both architectures, Tongxiang has gaps close to zero, and Xiuzhou has the largest positive gaps. Early stopping limits these differences by restoring the weights from the epoch with the lowest validation loss.
+
 ## 6.5 Cross-paradigm comparison
 
 | Target | Best model | MAE | RMSE | MASE |
@@ -860,6 +866,23 @@ The gains are mixed for Network and Tongxiang.
 | Xiuzhou | 128 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours | 128 units, learning rate 0.0005, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours |
 
 The RNN results justify the target-specific unit and learning-rate choices because GridSearchCV minimised validation MAE independently for each target and architecture. The selected differences are operationally small, and the table should be interpreted together with the generally mixed MAE changes: tuning improved both architectures on Nanhu and Xiuzhou, while the changes for Network and Tongxiang were near or above zero. The fixed dropout, batch size, epoch limit and 168-hour lookback were held constant so that only units and learning rate varied.
+
+### Post-overfitting analysis of optimised RNNs
+
+After hyperparameter optimisation, the post-overfitting analysis retrained each optimised LSTM and GRU on the final expanding-window training portion and evaluated it on the corresponding validation portion. It used early stopping with restoration of the best validation-loss weights.
+
+| Model | Target | Best epoch | Training loss | Validation loss | Loss gap | Training MAE | Validation MAE | MAE gap |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| LSTM | Network | 16 | 0.1706 | 0.1871 | 0.0165 | 0.3083 | 0.3177 | 0.0094 |
+| LSTM | Nanhu | 44 | 0.4031 | 0.3164 | −0.0868 | 0.4571 | 0.4192 | −0.0379 |
+| LSTM | Tongxiang | 16 | 0.2210 | 0.2249 | 0.0039 | 0.3553 | 0.3619 | 0.0066 |
+| LSTM | Xiuzhou | 18 | 0.4017 | 0.5586 | 0.1569 | 0.4655 | 0.5507 | 0.0852 |
+| GRU | Network | 21 | 0.1783 | 0.1918 | 0.0134 | 0.3210 | 0.3256 | 0.0047 |
+| GRU | Nanhu | 59 | 0.3851 | 0.3190 | −0.0661 | 0.4466 | 0.4217 | −0.0249 |
+| GRU | Tongxiang | 17 | 0.2197 | 0.2250 | 0.0053 | 0.3555 | 0.3625 | 0.0070 |
+| GRU | Xiuzhou | 6 | 0.4345 | 0.5838 | 0.1493 | 0.4975 | 0.5601 | 0.0626 |
+
+Positive gaps indicate higher validation than training error and are consistent with overfitting. The gaps are largest for Xiuzhou, small for Network and Tongxiang, and negative for Nanhu. Nanhu's negative gaps may result from an easier validation period or from dropout being active during training; they do not demonstrate overfitting at the selected epoch. These results are diagnostic rather than an independent test estimate because the validation fold was used for early stopping and to identify the best epoch.
 
 ## 7.5 Final model selection
 
