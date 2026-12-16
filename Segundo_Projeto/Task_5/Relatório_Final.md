@@ -723,7 +723,8 @@ The independent test contains:
 
 ### Optimised model subset by target
 
-The same model subset was optimised for Network, Nanhu, Tongxiang and Xiuzhou. The optimised models and hyperparameters were selected independently for each target; the subsets were not assumed to share the same configuration.
+The same candidate model subset was optimised for Network, Nanhu, Tongxiang and Xiuzhou:
+ETS represents the statistical family, Random Forest and LightGBM the tree-based machine-learning family, and LSTM and GRU the recurrent neural-network family. This subset is justified by the preceding tasks, where these models were the strongest or most relevant candidates for hourly day-ahead forecasting. Hyperparameters were selected independently for each target by the corresponding development-only expanding-window cross-validation; therefore, the fact that two targets share a search space does not imply that they must share the final configuration.
 
 | Target | Statistical model | Machine-learning models | Recurrent neural networks |
 |---|---|---|---|
@@ -755,6 +756,8 @@ The same model subset was optimised for Network, Nanhu, Tongxiang and Xiuzhou. T
 
 For both recurrent architectures, dropout was fixed at 0.2, batch size at 32, maximum epochs at 60, lookback at 168 hours and forecast horizon at 24 hours. Random Forest and LightGBM were optimised for every target using the same GridSearchCV parameter intervals.
 
+The finite intervals keep the search reproducible and computationally bounded while covering the principal values likely to affect model complexity and regularisation. No independent-test observations were used to choose these intervals or configurations.
+
 ## 7.2 ETS optimisation
 
 The optimised ETS configuration remains:
@@ -772,6 +775,8 @@ This configuration was selected for every target:
 | Nanhu | None | Additive | False | 24 | 1.358 |
 | Tongxiang | None | Additive | False | 24 | 2.911 |
 | Xiuzhou | None | Additive | False | 24 | 2.693 |
+
+The same ETS structure is justified for all targets because trendless additive-seasonal ETS matched the strongest AIC-based configuration in the expanding-window folds, while the hourly seasonal period is fixed at 24 by the forecasting protocol. Damping was not used because the search selected `False` consistently.
 
 | Target | MAE | RMSE | MASE |
 |---|---:|---:|---:|
@@ -828,6 +833,8 @@ Tuned Random Forest obtains lower MAE than tuned LightGBM for every target.
 | Tongxiang | LightGBM | `n_estimators=200`, `max_depth=10`, `learning_rate=0.01`, `num_leaves=31` |
 | Xiuzhou | LightGBM | `n_estimators=200`, `max_depth=10`, `learning_rate=0.01`, `num_leaves=31` |
 
+These configurations are justified by the lowest cross-validation MAE obtained over the shared grid. They differ where the target-specific fold scores favoured a different complexity or sample partition. In particular, Xiuzhou requires the deepest and largest Random Forest configuration, whereas the other targets use 100 trees and depth 10. For LightGBM, the grids consistently prefer a low learning rate of 0.01 and 31 leaves; the remaining differences concern estimators and, for Tongxiang and Xiuzhou, maximum depth.
+
 ## 7.4 LSTM and GRU optimisation
 
 | Model | Target | Initial MAE | Optimised MAE |
@@ -851,6 +858,8 @@ The gains are mixed for Network and Tongxiang.
 | Nanhu | 64 units, learning rate 0.0005, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours | 64 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours |
 | Tongxiang | 128 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours | 128 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours |
 | Xiuzhou | 128 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours | 128 units, learning rate 0.0005, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours |
+
+The RNN results justify the target-specific unit and learning-rate choices because GridSearchCV minimised validation MAE independently for each target and architecture. The selected differences are operationally small, and the table should be interpreted together with the generally mixed MAE changes: tuning improved both architectures on Nanhu and Xiuzhou, while the changes for Network and Tongxiang were near or above zero. The fixed dropout, batch size, epoch limit and 168-hour lookback were held constant so that only units and learning rate varied.
 
 ## 7.5 Final model selection
 
