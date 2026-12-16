@@ -721,6 +721,40 @@ The independent test contains:
 - 3,384 observations per target;
 - 40,608 predictions across four targets and three main test models.
 
+### Optimised model subset by target
+
+The same model subset was optimised for Network, Nanhu, Tongxiang and Xiuzhou. The optimised models and hyperparameters were selected independently for each target; the subsets were not assumed to share the same configuration.
+
+| Target | Statistical model | Machine-learning models | Recurrent neural networks |
+|---|---|---|---|
+| Network | ETS | Random Forest, LightGBM | LSTM, GRU |
+| Nanhu | ETS | Random Forest, LightGBM | LSTM, GRU |
+| Tongxiang | ETS | Random Forest, LightGBM | LSTM, GRU |
+| Xiuzhou | ETS | Random Forest, LightGBM | LSTM, GRU |
+
+### Hyperparameters optimised and search intervals
+
+| Model type | Optimised feature / hyperparameter | Search interval or candidate values |
+|---|---|---|
+| ETS | Trend | None, additive, multiplicative |
+| ETS | Seasonal component | None, additive, multiplicative |
+| ETS | Damped trend | False, True |
+| ETS | Seasonal period | Fixed at 24 hours |
+| Random Forest | Number of trees (`n_estimators`) | 100–200, evaluated at 100 and 200 |
+| Random Forest | Maximum depth (`max_depth`) | None, 10, 20 |
+| Random Forest | Minimum samples to split (`min_samples_split`) | 2–5, evaluated at 2 and 5 |
+| Random Forest | Minimum samples per leaf (`min_samples_leaf`) | 1–2, evaluated at 1 and 2 |
+| LightGBM | Number of estimators (`n_estimators`) | 100–200, evaluated at 100 and 200 |
+| LightGBM | Maximum depth (`max_depth`) | −1, 10, 20 |
+| LightGBM | Learning rate | 0.01–0.10, evaluated at 0.01 and 0.10 |
+| LightGBM | Number of leaves (`num_leaves`) | 31–63, evaluated at 31 and 63 |
+| LSTM | Recurrent units | 64–128, evaluated at 64 and 128 |
+| LSTM | Learning rate | 0.0005–0.001, evaluated at 0.0005 and 0.001 |
+| GRU | Recurrent units | 64–128, evaluated at 64 and 128 |
+| GRU | Learning rate | 0.0005–0.001, evaluated at 0.0005 and 0.001 |
+
+For both recurrent architectures, dropout was fixed at 0.2, batch size at 32, maximum epochs at 60, lookback at 168 hours and forecast horizon at 24 hours. Random Forest and LightGBM were optimised for every target using the same GridSearchCV parameter intervals.
+
 ## 7.2 ETS optimisation
 
 The optimised ETS configuration remains:
@@ -729,6 +763,15 @@ The optimised ETS configuration remains:
 - seasonal component: additive;
 - damping: false;
 - seasonal period: 24.
+
+This configuration was selected for every target:
+
+| Target | Trend | Seasonal component | Damped trend | Seasonal period | MAE |
+|---|---|---|---|---:|---:|
+| Network | None | Additive | False | 24 | 4.588 |
+| Nanhu | None | Additive | False | 24 | 1.358 |
+| Tongxiang | None | Additive | False | 24 | 2.911 |
+| Xiuzhou | None | Additive | False | 24 | 2.693 |
 
 | Target | MAE | RMSE | MASE |
 |---|---:|---:|---:|
@@ -772,6 +815,19 @@ Tuned Random Forest metrics:
 
 Tuned Random Forest obtains lower MAE than tuned LightGBM for every target.
 
+### Optimised hyperparameter configurations
+
+| Target | Model | Optimised hyperparameters |
+|---|---|---|
+| Network | Random Forest | `n_estimators=100`, `max_depth=10`, `min_samples_split=2`, `min_samples_leaf=2` |
+| Nanhu | Random Forest | `n_estimators=100`, `max_depth=10`, `min_samples_split=5`, `min_samples_leaf=2` |
+| Tongxiang | Random Forest | `n_estimators=100`, `max_depth=10`, `min_samples_split=5`, `min_samples_leaf=2` |
+| Xiuzhou | Random Forest | `n_estimators=200`, `max_depth=20`, `min_samples_split=5`, `min_samples_leaf=1` |
+| Network | LightGBM | `n_estimators=200`, `max_depth=-1`, `learning_rate=0.01`, `num_leaves=31` |
+| Nanhu | LightGBM | `n_estimators=100`, `max_depth=-1`, `learning_rate=0.01`, `num_leaves=31` |
+| Tongxiang | LightGBM | `n_estimators=200`, `max_depth=10`, `learning_rate=0.01`, `num_leaves=31` |
+| Xiuzhou | LightGBM | `n_estimators=200`, `max_depth=10`, `learning_rate=0.01`, `num_leaves=31` |
+
 ## 7.4 LSTM and GRU optimisation
 
 | Model | Target | Initial MAE | Optimised MAE |
@@ -788,6 +844,13 @@ Tuned Random Forest obtains lower MAE than tuned LightGBM for every target.
 RNN tuning improves Nanhu and Xiuzhou.
 
 The gains are mixed for Network and Tongxiang.
+
+| Target | LSTM optimised configuration | GRU optimised configuration |
+|---|---|---|
+| Network | 128 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours | 64 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours |
+| Nanhu | 64 units, learning rate 0.0005, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours | 64 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours |
+| Tongxiang | 128 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours | 128 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours |
+| Xiuzhou | 128 units, learning rate 0.001, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours | 128 units, learning rate 0.0005, dropout 0.2, batch size 32, maximum 60 epochs, lookback 168 hours |
 
 ## 7.5 Final model selection
 
